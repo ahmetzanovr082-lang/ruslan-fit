@@ -61,22 +61,41 @@
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
-    html, body {
-      max-width: 100vw;
-      overflow-x: hidden;
+    html {
+      width: 100%;
+      overflow-y: auto;
     }
     body {
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 12% 0%, rgba(184, 255, 59, 0.065) 0%, transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.05) 0%, transparent 38%),
-        linear-gradient(180deg, #09090B 0%, #0D0F14 100%);
-      background-attachment: fixed;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: clip;
+      background-color: #09090B;
       color: #F4F4F5;
       font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      overscroll-behavior-y: none;
-      min-height: 100dvh;
-      padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    body.modal-open {
+      overflow: hidden;
+    }
+    button {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    main, section, .ath-card, .ath-card-done, #exercises-container {
+      touch-action: pan-y;
+    }
+    #catalog-filter-chips {
+      touch-action: pan-x pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-scroll-area {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    #tab-gym {
+      padding-bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    #tab-nutrition, #tab-history, #tab-settings {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
     }
     .tabular-nums, .num, input[type="number"], .font-mono {
       font-variant-numeric: tabular-nums;
@@ -199,7 +218,9 @@
     }
   </style>
 </head>
-<body class="select-none antialiased">
+<body class="antialiased">
+  <!-- DEDICATED BACKGROUND LAYER (no background-attachment: fixed on body) -->
+  <div class="fixed inset-0 pointer-events-none -z-10" style="background-image: radial-gradient(circle at 12% 0%, rgba(184, 255, 59, 0.065) 0%, transparent 42%), radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.05) 0%, transparent 38%), linear-gradient(180deg, #09090B 0%, #0D0F14 100%);"></div>
 
   <!-- FULLSCREEN FINISH CELEBRATION OVERLAY -->
   <div id="rocket-launch-overlay" class="fixed inset-0 z-[80] hidden bg-[#09090B]/95 backdrop-blur-xl flex flex-col items-center justify-center overflow-hidden">
@@ -925,8 +946,8 @@
   </main>
 
   <!-- ПЛАВАЮЩИЙ ТАЙМЕР ОТДЫХА (ТОЛЬКО НА ВКЛАДКЕ «ТРЕНИРОВКА») -->
-  <div id="floating-rest-timer" class="fixed bottom-[76px] left-0 right-0 z-30 px-3.5 pointer-events-none" style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));">
-    <div class="max-w-md md:max-w-3xl mx-auto glass-bar border border-white/[0.12] rounded-2xl p-2 pointer-events-auto flex items-center justify-between gap-2 shadow-2xl">
+  <div id="floating-rest-timer" class="fixed left-0 right-0 z-30 px-3.5 pointer-events-none" style="bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));">
+    <div id="rest-timer-expanded" class="max-w-md md:max-w-3xl mx-auto glass-bar border border-white/[0.12] rounded-2xl p-2 pointer-events-auto flex items-center justify-between gap-2 shadow-2xl">
       <div class="flex items-center gap-2 pl-1">
         <div class="w-8 h-8 rounded-xl bg-[#14171F] border border-white/[0.08] flex items-center justify-center text-[#B8FF3B]">
           <i data-lucide="timer" class="w-4 h-4"></i>
@@ -938,19 +959,28 @@
       </div>
 
       <div class="flex items-center gap-1">
-        <button onclick="startRestTimer(60)" class="btn-tap min-w-[40px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">60с</button>
-        <button onclick="startRestTimer(90)" class="btn-tap min-w-[40px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">90с</button>
-        <button onclick="startRestTimer(120)" class="btn-tap min-w-[40px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">120с</button>
-        <button onclick="stopRestTimer()" class="btn-tap w-9 h-9 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400" title="Сбросить таймер">
+        <button onclick="startRestTimer(60)" class="btn-tap min-w-[38px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">60с</button>
+        <button onclick="startRestTimer(90)" class="btn-tap min-w-[38px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">90с</button>
+        <button onclick="startRestTimer(120)" class="btn-tap min-w-[38px] h-9 px-2 rounded-lg bg-[#1A1E29] border border-white/[0.08] text-[11px] font-mono font-bold text-zinc-200 hover:border-[#B8FF3B]">120с</button>
+        <button onclick="stopRestTimer()" class="btn-tap w-8 h-9 rounded-lg bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400" title="Сбросить таймер">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
+        <button onclick="toggleRestTimerCollapse(true)" class="btn-tap w-8 h-9 rounded-lg bg-[#1A1E29] border border-white/[0.08] flex items-center justify-center text-zinc-400 hover:text-white" title="Свернуть таймер">
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
+    </div>
+    <div id="rest-timer-collapsed" class="hidden max-w-md md:max-w-3xl mx-auto flex justify-end pointer-events-none">
+      <button onclick="toggleRestTimerCollapse(false)" class="btn-tap pointer-events-auto glass-bar border border-white/[0.14] rounded-full px-3 py-2 flex items-center gap-1.5 shadow-xl text-xs font-mono font-bold text-[#B8FF3B]" title="Развернуть таймер отдыха">
+        <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+        <span id="rest-timer-mini-display" class="tabular-nums">00:00</span>
+      </button>
     </div>
   </div>
 
   <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ УПРАЖНЕНИЯ -->
-  <div id="exercise-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="ath-card animate-sheet rounded-t-3xl sm:rounded-2xl p-5 w-full max-w-md space-y-4 border-t border-white/[0.14]">
+  <div id="exercise-modal" onclick="if (event.target === this) closeExerciseModal()" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="ath-card animate-sheet rounded-t-3xl sm:rounded-2xl p-5 w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll-area space-y-4 border-t border-white/[0.14]">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden"></div>
       <div class="flex items-center justify-between">
         <h3 id="exercise-modal-title" class="text-sm font-black uppercase tracking-wider text-white">Изменить упражнение</h3>
@@ -994,8 +1024,8 @@
   </div>
 
   <!-- BOTTOM SHEET КАТАЛОГА УПРАЖНЕНИЙ («+ ДОБАВИТЬ НА ЛЕТУ» + «+ СОЗДАТЬ СВОЁ») -->
-  <div id="catalog-modal" class="fixed inset-0 z-[60] hidden modal-backdrop flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4">
-    <div class="ath-card animate-sheet w-full max-w-md md:max-w-lg rounded-t-[26px] sm:rounded-2xl p-4 space-y-3 max-h-[90dvh] flex flex-col border-t border-white/[0.16]">
+  <div id="catalog-modal" onclick="if (event.target === this) closeCatalogModal()" class="fixed inset-0 z-[60] hidden modal-backdrop flex flex-col justify-end sm:justify-center items-center p-0 sm:p-4">
+    <div class="ath-card animate-sheet w-full max-w-md md:max-w-lg rounded-t-[26px] sm:rounded-2xl p-4 space-y-3 max-h-[90dvh] min-h-0 flex flex-col border-t border-white/[0.16]">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto shrink-0 sm:hidden"></div>
       <div class="flex items-center justify-between gap-2 shrink-0">
         <div>
@@ -1022,7 +1052,7 @@
           <span id="custom-ex-form-chevron" class="font-mono text-[11px]">▼</span>
         </button>
 
-        <div id="create-custom-ex-form" class="hidden mt-2 ath-sub p-3 space-y-2.5 border-[#B8FF3B]/40 max-h-[50dvh] overflow-y-auto">
+        <div id="create-custom-ex-form" class="hidden mt-2 ath-sub p-3 space-y-2.5 border-[#B8FF3B]/40 max-h-[45dvh] overflow-y-auto modal-scroll-area">
           <div>
             <label class="text-[10px] font-bold uppercase text-zinc-400">Название упражнения *</label>
             <input type="text" id="custom-ex-name" placeholder="Напр: Hammer Chest Press (Жим в Хаммере)" class="ath-input w-full mt-1 px-3 text-xs font-semibold" />
@@ -1072,7 +1102,7 @@
       </div>
 
       <!-- Список результатов каталога -->
-      <div id="catalog-results-list" class="flex-1 overflow-y-auto space-y-2 pr-0.5 min-h-[190px]"></div>
+      <div id="catalog-results-list" class="flex-1 min-h-0 overflow-y-auto modal-scroll-area space-y-2 pr-0.5"></div>
     </div>
   </div>
 
@@ -2816,12 +2846,20 @@
       renderCatalogFilterChips();
       renderCatalogList();
       modal.classList.remove('hidden');
+      syncBodyModalLock();
       if (window.lucide) lucide.createIcons();
+    }
+
+    function syncBodyModalLock() {
+      const catOpen = !document.getElementById('catalog-modal')?.classList.contains('hidden');
+      const exOpen = !document.getElementById('exercise-modal')?.classList.contains('hidden');
+      document.body.classList.toggle('modal-open', Boolean(catOpen || exOpen));
     }
 
     function closeCatalogModal() {
       const modal = document.getElementById('catalog-modal');
       if (modal) modal.classList.add('hidden');
+      syncBodyModalLock();
     }
 
     function setCatalogFilter(filterKey) {
@@ -2870,9 +2908,9 @@
 
       if (filtered.length === 0) {
         listEl.innerHTML = `
-          <div class="cyber-subpanel rounded-xl p-4 text-center space-y-2">
-            <div class="text-xs font-bold text-violet-200">Ничего не найдено по запросу</div>
-            <p class="text-[11px] text-violet-300">Нажмите «✨ + Создать своё упражнение» выше, чтобы добавить его в базу и тренировку!</p>
+          <div class="ath-sub rounded-xl p-4 text-center space-y-2">
+            <div class="text-xs font-bold text-white">Ничего не найдено по запросу</div>
+            <p class="text-[11px] text-zinc-400">Нажмите «+ Создать своё упражнение» выше, чтобы добавить его в базу и тренировку.</p>
           </div>
         `;
         return;
@@ -3107,10 +3145,13 @@
       if (muscleInput) muscleInput.value = exercises[editIndex].muscle || '';
       if (techInput) techInput.value = exercises[editIndex].technique || '';
       modal.classList.remove('hidden');
+      syncBodyModalLock();
     }
 
     function closeExerciseModal() {
-      document.getElementById('exercise-modal').classList.add('hidden');
+      const modal = document.getElementById('exercise-modal');
+      if (modal) modal.classList.add('hidden');
+      syncBodyModalLock();
     }
 
     function saveExerciseFromModal() {
@@ -3245,7 +3286,17 @@
     }
 
     // Плавающий таймер отдыха
+    function toggleRestTimerCollapse(collapsed) {
+      const exp = document.getElementById('rest-timer-expanded');
+      const col = document.getElementById('rest-timer-collapsed');
+      if (!exp || !col) return;
+      exp.classList.toggle('hidden', Boolean(collapsed));
+      col.classList.toggle('hidden', !collapsed);
+      if (window.lucide) lucide.createIcons();
+    }
+
     function startRestTimer(seconds) {
+      toggleRestTimerCollapse(false);
       clearInterval(restInterval);
       restSeconds = seconds;
       updateRestDisplay();
@@ -3268,8 +3319,11 @@
     }
 
     function updateRestDisplay() {
+      const formatted = formatMMSS(Math.max(0, restSeconds));
       const el = document.getElementById('rest-timer-display');
-      if (el) el.textContent = formatMMSS(Math.max(0, restSeconds));
+      if (el) el.textContent = formatted;
+      const mini = document.getElementById('rest-timer-mini-display');
+      if (mini) mini.textContent = formatted;
     }
 
     // =========================================================================
@@ -4309,6 +4363,21 @@
         lucide.createIcons();
       }
     }
+
+    // Защита от перехвата колёсика мыши на ПК полями input[type="number"]
+    window.addEventListener('wheel', () => {
+      const active = document.activeElement;
+      if (active && active.tagName === 'INPUT' && active.type === 'number') {
+        active.blur();
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCatalogModal();
+        closeExerciseModal();
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       switchTab('gym');
